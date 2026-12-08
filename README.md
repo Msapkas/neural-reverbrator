@@ -103,6 +103,10 @@ Check for every model: block-by-block output equals whole-file output.
   trained model, then rebuild:
   `.venv\Scripts\python -m neuralverb.export checkpoints\vae.pt vcv\NeuralVerb\res\vae.nvw`
 
+To try it, open `vcv/NeuralVerb-test.vcv`: mic into NeuralVerb into VCV Mix (channel
+1 is the model, channel 2 the dry mic). Pick the mic in the left audio module and
+headphones in the right one.
+
 ### Building the plugin
 
 Needs MSYS2 (`C:\msys64`) with the packages listed at

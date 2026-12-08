@@ -1,0 +1,12 @@
+{"version":"2.6.6","masterModuleId":4,"modules":[
+{"id":1,"plugin":"Core","model":"AudioInterface2","version":"2.6.6","pos":[0,0]},
+{"id":2,"plugin":"NeuralVerb","model":"NeuralVerb","version":"2.0.0","pos":[10,0]},
+{"id":3,"plugin":"Fundamental","model":"VCMixer","version":"2.6.4","pos":[18,0],
+ "params":[{"id":0,"value":0.7},{"id":1,"value":1.0},{"id":2,"value":0.0},{"id":3,"value":0.0},{"id":4,"value":0.0}]},
+{"id":4,"plugin":"Core","model":"AudioInterface2","version":"2.6.6","pos":[30,0]}],
+"cables":[
+{"id":1,"outputModuleId":1,"outputId":0,"inputModuleId":2,"inputId":0,"color":"#f3374b"},
+{"id":2,"outputModuleId":2,"outputId":0,"inputModuleId":3,"inputId":1,"color":"#00b56e"},
+{"id":3,"outputModuleId":1,"outputId":0,"inputModuleId":3,"inputId":2,"color":"#ffb437"},
+{"id":4,"outputModuleId":3,"outputId":0,"inputModuleId":4,"inputId":0,"color":"#3695ef"},
+{"id":5,"outputModuleId":3,"outputId":0,"inputModuleId":4,"inputId":1,"color":"#8b4ade"}]}
