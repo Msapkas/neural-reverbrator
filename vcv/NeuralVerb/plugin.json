@@ -1,0 +1,16 @@
+{
+  "slug": "NeuralVerb",
+  "name": "Neural Reverbrator",
+  "version": "2.0.0",
+  "license": "proprietary",
+  "brand": "NeuralVerb",
+  "author": "sapkasm",
+  "modules": [
+    {
+      "slug": "NeuralVerb",
+      "name": "Neural Reverbrator",
+      "description": "Neural audio effect (pass-through placeholder)",
+      "tags": ["Effect"]
+    }
+  ]
+}

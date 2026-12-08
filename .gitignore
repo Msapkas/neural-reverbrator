@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.wav
+data/
+checkpoints/
+
+# VCV build outputs
+vcv/sdk/
+vcv/*/build/
+vcv/*/dist/
+vcv/*/plugin.dll
