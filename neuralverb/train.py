@@ -1,6 +1,8 @@
 """Train the autoencoder: python -m neuralverb.train"""
 
 import argparse
+import ctypes
+import os
 import time
 from pathlib import Path
 
@@ -11,7 +13,7 @@ from torch.nn import functional as F
 
 from . import SAMPLE_RATE
 from .data import DATA_DIR, Crops
-from .model import HOP, VAE
+from .model import CHANNELS, HOP, LATENT, VAE
 
 FFT_SIZES = (128, 256, 512, 1024, 2048)
 
@@ -53,10 +55,20 @@ def render(model, clips, folder, bend=False):
                 z = mean.clone()
                 z[:, dim] += 3.0
                 versions[f"latent{dim:02d}_plus3"] = model.decoder(z)
+        # Same gain for every version of a clip, so levels stay comparable.
+        gain = 0.7 / x.abs().max().clamp(min=1e-4)
         for name, audio in versions.items():
             sf.write(folder / f"clip{i}_{name}.wav",
-                     audio[0, 0].cpu().numpy(), SAMPLE_RATE)
+                     (audio[0, 0] * gain).clamp(-1, 1).cpu().numpy(), SAMPLE_RATE)
     model.train()
+
+
+def keep_awake():
+    """Stop Windows from sleeping while this process runs."""
+    if os.name == "nt":
+        ES_CONTINUOUS, ES_SYSTEM_REQUIRED = 0x80000000, 0x00000001
+        ctypes.windll.kernel32.SetThreadExecutionState(
+            ES_CONTINUOUS | ES_SYSTEM_REQUIRED)
 
 
 def main():
@@ -71,20 +83,27 @@ def main():
                         help="final KL weight, reached by step 10000")
     parser.add_argument("--every", type=int, default=2000,
                         help="validate and save this often")
+    parser.add_argument("--channels", type=int, nargs=4, default=CHANNELS)
+    parser.add_argument("--latent", type=int, default=LATENT)
     parser.add_argument("--resume", action="store_true")
     args = parser.parse_args()
 
+    keep_awake()
     torch.manual_seed(0)
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    model = VAE().to(device)
+    path = args.out / "vae.pt"
+    state = None
+    config = {"channels": list(args.channels), "latent": args.latent}
+    if args.resume:
+        state = torch.load(path, map_location=device, weights_only=True)
+        config = state["config"]
+    model = VAE(**config).to(device)
     optimizer = torch.optim.Adam(model.parameters(), args.lr, betas=(0.8, 0.99))
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
         optimizer, args.steps, eta_min=args.lr / 10)
     args.out.mkdir(parents=True, exist_ok=True)
-    path = args.out / "vae.pt"
     start = 0
-    if args.resume:
-        state = torch.load(path, map_location=device, weights_only=True)
+    if state:
         model.load_state_dict(state["model"])
         optimizer.load_state_dict(state["optimizer"])
         scheduler.load_state_dict(state["scheduler"])
@@ -133,6 +152,7 @@ def main():
             print(f"VAL step {step} spectral {scores[0]:.4f} wave "
                   f"{scores[1]:.5f} kl {scores[2]:.3f}", flush=True)
             torch.save({"model": model.state_dict(),
+                        "config": model.config,
                         "optimizer": optimizer.state_dict(),
                         "scheduler": scheduler.state_dict(),
                         "step": step}, path.with_suffix(".tmp"))

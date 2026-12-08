@@ -9,3 +9,7 @@ vcv/sdk/
 vcv/*/build/
 vcv/*/dist/
 vcv/*/plugin.dll
+
+# Engine build and exported weights
+engine/build/
+*.nvw

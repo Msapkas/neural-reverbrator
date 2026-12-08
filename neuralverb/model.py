@@ -82,19 +82,19 @@ class Upsample(nn.Module):
 
 
 class Encoder(nn.Module):
-    def __init__(self):
+    def __init__(self, channels, latent):
         super().__init__()
-        self.input = CausalConv(1, CHANNELS[0], 7)
+        self.input = CausalConv(1, channels[0], 7)
         layers = []
         for i, stride in enumerate(STRIDES):
             layers += [
-                Residual(CHANNELS[i]),
+                Residual(channels[i]),
                 nn.LeakyReLU(0.2),
-                CausalConv(CHANNELS[i], CHANNELS[i + 1], 2 * stride, stride),
+                CausalConv(channels[i], channels[i + 1], 2 * stride, stride),
             ]
         self.down = nn.Sequential(*layers)
-        self.gru = CausalGRU(CHANNELS[-1])
-        self.output = nn.Conv1d(CHANNELS[-1], 2 * LATENT, 1)
+        self.gru = CausalGRU(channels[-1])
+        self.output = nn.Conv1d(channels[-1], 2 * latent, 1)
 
     def forward(self, x):
         h = self.gru(self.down(self.input(x)))
@@ -103,18 +103,18 @@ class Encoder(nn.Module):
 
 
 class Decoder(nn.Module):
-    def __init__(self):
+    def __init__(self, channels, latent):
         super().__init__()
-        self.input = CausalConv(LATENT, CHANNELS[-1], 3)
-        self.gru = CausalGRU(CHANNELS[-1])
+        self.input = CausalConv(latent, channels[-1], 3)
+        self.gru = CausalGRU(channels[-1])
         layers = []
         for i in reversed(range(len(STRIDES))):
             layers += [
-                Upsample(CHANNELS[i + 1], CHANNELS[i], STRIDES[i]),
-                Residual(CHANNELS[i]),
+                Upsample(channels[i + 1], channels[i], STRIDES[i]),
+                Residual(channels[i]),
             ]
         self.up = nn.Sequential(*layers)
-        self.output = CausalConv(CHANNELS[0], 1, 7)
+        self.output = CausalConv(channels[0], 1, 7)
 
     def forward(self, z):
         h = self.up(self.gru(self.input(z)))
@@ -122,10 +122,11 @@ class Decoder(nn.Module):
 
 
 class VAE(nn.Module):
-    def __init__(self):
+    def __init__(self, channels=CHANNELS, latent=LATENT):
         super().__init__()
-        self.encoder = Encoder()
-        self.decoder = Decoder()
+        self.config = {"channels": list(channels), "latent": latent}
+        self.encoder = Encoder(channels, latent)
+        self.decoder = Decoder(channels, latent)
 
     def forward(self, x):
         """Training pass on (batch, 1, samples). Returns output, mean, logvar."""
@@ -148,6 +149,6 @@ class VAE(nn.Module):
 
 def load_model(path, device="cpu"):
     checkpoint = torch.load(path, map_location=device, weights_only=True)
-    model = VAE().to(device)
+    model = VAE(**checkpoint["config"]).to(device)
     model.load_state_dict(checkpoint["model"])
     return model.eval()

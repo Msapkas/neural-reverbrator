@@ -3,7 +3,7 @@
 import numpy as np
 import torch
 
-from .model import HOP, LATENT, VAE, load_model
+from .model import HOP, VAE, load_model
 
 
 class NeuralProcessor:
@@ -14,8 +14,9 @@ class NeuralProcessor:
             model = load_model(checkpoint) if checkpoint else VAE().eval()
         self.model = model
         # Live controls, one per latent. A GUI may write these at any time.
-        self.latent_scale = np.ones(LATENT, dtype=np.float32)
-        self.latent_offset = np.zeros(LATENT, dtype=np.float32)
+        latent = model.config["latent"]
+        self.latent_scale = np.ones(latent, dtype=np.float32)
+        self.latent_offset = np.zeros(latent, dtype=np.float32)
         self.reset()
 
     def reset(self):

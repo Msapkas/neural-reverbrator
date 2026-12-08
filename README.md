@@ -46,10 +46,8 @@ Causal variational autoencoder (`neuralverb/model.py`), about 650k parameters,
 (1.33 ms), 16 latent values per frame, which are the knobs for bending the sound.
 
 - Per-sample hosts (VCV) must buffer 64 samples.
-- **PyTorch is too slow for 128-sample blocks.** Each layer call costs 50-100 µs
-  on this CPU however small the layer is. The Python demo uses 512-sample blocks
-  (about 6.6 ms of 10.7 ms). The fix is a C++ inference engine, which the VCV
-  module needs anyway.
+- **PyTorch is too slow for 128-sample blocks** (per-call overhead), so live use
+  goes through the C++ engine below. `--engine torch` falls back to 512 samples.
 - Dilated convolutions are avoided: their PyTorch CPU path is very slow.
 - At 650k parameters it is probably too big for a cheap FPGA's block RAM; shrink
   it before the port.
@@ -57,6 +55,20 @@ Causal variational autoencoder (`neuralverb/model.py`), about 650k parameters,
 Data: [VCTK 0.92](https://datashare.ed.ac.uk/handle/10283/3443) (CC BY 4.0,
 credit required), in `data/vctk` (not in git), 8 speakers held out for
 validation.
+
+## C++ engine
+
+`engine/nv_engine.hpp` is a dependency-free C++11 implementation of the model,
+used by both Python (as a DLL) and the VCV module. A test checks it against
+PyTorch. Build the DLL in the MSYS2 MinGW 64-bit shell:
+
+```sh
+sh engine/build.sh
+```
+
+Measured on the i7-10750H, 128-sample blocks: 0.8 ms of 2.67 ms (about 30% of one
+core) on Ultimate Performance, 1.0 ms (38%) on Balanced. A smaller model is the
+main way to reduce this.
 
 ## Phases
 
@@ -84,7 +96,10 @@ Check for every model: block-by-block output equals whole-file output.
 - Audio is about ±5 V in Rack; scale to ±1 for the model.
 - Training data can be recorded in Rack: dry on left, wet on right, so the pair
   stays sample-aligned.
-- Module source is in `vcv/NeuralVerb` (currently pass-through only).
+- Module source is in `vcv/NeuralVerb`. It adds 64 samples (1.33 ms) of delay and
+  passes audio through if it has no weights. Set Rack to 48 kHz. To give it the
+  trained model, then rebuild:
+  `.venv\Scripts\python -m neuralverb.export checkpoints\vae.pt vcv\NeuralVerb\res\vae.nvw`
 
 ### Building the plugin
 

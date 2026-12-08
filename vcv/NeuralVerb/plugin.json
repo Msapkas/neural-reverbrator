@@ -9,7 +9,7 @@
     {
       "slug": "NeuralVerb",
       "name": "Neural Reverbrator",
-      "description": "Neural audio effect (pass-through placeholder)",
+      "description": "Neural autoencoder audio effect",
       "tags": ["Effect"]
     }
   ]
