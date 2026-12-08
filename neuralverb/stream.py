@@ -15,8 +15,12 @@ def run_blocks(processor, signal, block_size=BLOCK_SIZE):
     times = []
     for start in range(0, len(signal), block_size):
         block = signal[start:start + block_size]
+        n = len(block)
+        if n < block_size:
+            # Zero-pad the last block: models need whole blocks.
+            block = np.pad(block, (0, block_size - n))
         t0 = time.perf_counter()
-        out[start:start + len(block)] = processor.process(block)
+        out[start:start + n] = processor.process(block)[:n]
         times.append(time.perf_counter() - t0)
     return out, np.array(times)
 

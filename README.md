@@ -19,6 +19,10 @@ python -m venv .venv
 .venv\Scripts\python -m neuralverb file in.wav out.wav
 .venv\Scripts\python -m neuralverb devices                 # list audio devices
 .venv\Scripts\python -m unittest discover -s tests -t .
+
+.venv\Scripts\python -m neuralverb.data                    # prepare VCTK (once)
+.venv\Scripts\python -m neuralverb.train                   # --resume to continue
+.venv\Scripts\python -m neuralverb live --effect neural
 ```
 
 **Use headphones for `live`**, or the mic will pick up the speakers and howl.
@@ -34,6 +38,25 @@ Latency on the PC is set mostly by the sound device, not the block size: the
 laptop (WASAPI shared mode) reports 22 ms in + 26 ms out, about 50 ms round trip.
 
 Live inference runs on the CPU; the GPU is for training.
+
+## Model
+
+Causal variational autoencoder (`neuralverb/model.py`), about 650k parameters,
+1.5 G multiply-adds per second of audio. One latent frame per 64 samples
+(1.33 ms), 16 latent values per frame, which are the knobs for bending the sound.
+
+- Per-sample hosts (VCV) must buffer 64 samples.
+- **PyTorch is too slow for 128-sample blocks.** Each layer call costs 50-100 µs
+  on this CPU however small the layer is. The Python demo uses 512-sample blocks
+  (about 6.6 ms of 10.7 ms). The fix is a C++ inference engine, which the VCV
+  module needs anyway.
+- Dilated convolutions are avoided: their PyTorch CPU path is very slow.
+- At 650k parameters it is probably too big for a cheap FPGA's block RAM; shrink
+  it before the port.
+
+Data: [VCTK 0.92](https://datashare.ed.ac.uk/handle/10283/3443) (CC BY 4.0,
+credit required), in `data/vctk` (not in git), 8 speakers held out for
+validation.
 
 ## Phases
 
