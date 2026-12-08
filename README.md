@@ -97,7 +97,9 @@ Check for every model: block-by-block output equals whole-file output.
 - Training data can be recorded in Rack: dry on left, wet on right, so the pair
   stays sample-aligned.
 - Module source is in `vcv/NeuralVerb`. It adds 64 samples (1.33 ms) of delay and
-  passes audio through if it has no weights. Set Rack to 48 kHz. To give it the
+  passes audio through if it has no weights. Set Rack to 48 kHz.
+- Controls: knobs 0–15 add -3 to +3 to one latent each (numbered like the
+  `latentNN` sample files); SCALE (0 to 2) multiplies all latents. To give it the
   trained model, then rebuild:
   `.venv\Scripts\python -m neuralverb.export checkpoints\vae.pt vcv\NeuralVerb\res\vae.nvw`
 
